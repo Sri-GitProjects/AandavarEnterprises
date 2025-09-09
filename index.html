@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -282,6 +282,201 @@
     }
 
     [roomLen, roomWid, roomHei, tileW, tileH, floorW, floorH, wastePct].forEach(i=> i.addEventListener('input', render));
+    render();
+  </script>
+</body>
+</html>
+
+ -->
+
+
+
+
+
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tiles Calculator — Green Theme</title>
+  <style>
+    :root{
+      --bg:#0a0f0a; --card:#0f1a0f; --text:#ffffff; --muted:#b5cbb5;
+      --accent:#22c55e; --ring:#1d3d1d;
+    }
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      margin:0;padding:16px;background:var(--bg);color:var(--text);}
+    .wrap{max-width:1200px;margin:0 auto}
+    h1{font-size:22px;margin:0 0 16px;color:var(--accent);text-align:center}
+    .card{background:var(--card);border:1px solid var(--ring);border-radius:12px;padding:14px;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,0.4)}
+    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+    label{display:flex;flex-direction:column;font-size:14px;color:var(--muted)}
+    input{background:#fff;color:#000;border:1px solid var(--ring);padding:8px;border-radius:8px;outline:none;font-size:14px}
+    input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,197,94,0.3)}
+    button{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
+    button:hover{background:#16a34a}
+    table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+    th,td{padding:8px;border:1px solid rgba(255,255,255,0.1);text-align:center}
+    th{background:rgba(34,197,94,0.15);color:var(--accent)}
+    tfoot td{font-weight:700;background:rgba(34,197,94,0.2)}
+    .total{margin-top:12px;font-weight:700;font-size:16px;text-align:center;color:var(--accent)}
+    footer{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Aandavar Enterprises - Tiles Calculator</h1>
+
+    <div class="card">
+      <h3>Room Dimensions (feet)</h3>
+      <div class="row">
+        <label>Length (L)<input id="roomLen" type="number" step="0.01" value="15.7"></label>
+        <label>Width (W)<input id="roomWid" type="number" step="0.01" value="12.0"></label>
+        <label>Height (H)<input id="roomHei" type="number" step="0.01" value="9.3"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Wall Tile Size & Wastage</h3>
+      <div class="row">
+        <label>Wall tile width (ft)<input id="tileW" type="number" step="0.01" value="2"></label>
+        <label>Wall tile height (ft)<input id="tileH" type="number" step="0.01" value="2"></label>
+        <label>Wall wastage (%)<input id="wallWastePct" type="number" step="1" value="10"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Floor Tile Size & Wastage</h3>
+      <div class="row">
+        <label>Floor tile width (ft)<input id="floorW" type="number" step="0.01" value="2"></label>
+        <label>Floor tile height (ft)<input id="floorH" type="number" step="0.01" value="2"></label>
+        <label>Floor wastage (%)<input id="floorWastePct" type="number" step="1" value="0"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Results</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Surface</th>
+            <th>Surface Area (ft²)</th>
+            <th>Tile Size (ft)</th>
+            <th>Tile Area (ft²)</th>
+            <th>Tiles Needed</th>
+            <th>Wastage %</th>
+            <th>Extra Tiles</th>
+            <th>Final Tiles</th>
+            <th>Final Area (ft²)</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Totals</td>
+            <td></td><td></td>
+            <td id="totTiles">0</td>
+            <td></td>
+            <td id="totExtra">0</td>
+            <td id="totFinalTiles">0</td>
+            <td id="totFinalArea">0</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="total" id="grandTotals">—</div>
+      <button id="copySummary">Copy Summary</button>
+    </div>
+
+    <footer>Tiles = surface area ÷ tile area (rounded up). Wastage adds extra tiles. Totals update instantly.</footer>
+  </div>
+
+  <script>
+    const $=id=>document.getElementById(id);
+    const fmt=(n,d=2)=>Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+
+    function compute(){
+      const L=parseFloat($('roomLen').value)||0;
+      const W=parseFloat($('roomWid').value)||0;
+      const H=parseFloat($('roomHei').value)||0;
+
+      const tw=parseFloat($('tileW').value)||0;
+      const th=parseFloat($('tileH').value)||0;
+      const ftw=parseFloat($('floorW').value)||0;
+      const fth=parseFloat($('floorH').value)||0;
+
+      const wallWaste=parseFloat($('wallWastePct').value)||0;
+      const floorWaste=parseFloat($('floorWastePct').value)||0;
+
+      const rows=[]; let totTiles=0, totExtra=0, totFinalTiles=0, totFinalArea=0;
+
+      // Walls (Left+Right + Front+Back)
+      if(tw>0 && th>0){
+        const tileArea=tw*th;
+        const wallArea=(W*H*2)+(L*H*2);
+        const tilesNeeded=Math.ceil(wallArea/tileArea);
+        const extra=Math.ceil(tilesNeeded*(wallWaste/100));
+        const finalTiles=tilesNeeded+extra;
+        const finalArea=finalTiles*tileArea;
+
+        rows.push({surface:"All Walls",area:wallArea,tileSize:`${tw}×${th}`,tileArea,tileCount:tilesNeeded,wastePct:wallWaste,extra,finalTiles,finalArea});
+        totTiles+=tilesNeeded; totExtra+=extra; totFinalTiles+=finalTiles; totFinalArea+=finalArea;
+      }else{
+        rows.push({surface:"All Walls",area:(W*H*2+L*H*2),tileSize:"N/A",tileArea:"N/A",tileCount:"N/A",wastePct:"N/A",extra:"N/A",finalTiles:"N/A",finalArea:"N/A"});
+      }
+
+      // Floor
+      if(ftw>0 && fth>0){
+        const tileArea=ftw*fth;
+        const floorArea=L*W;
+        const tilesNeeded=Math.ceil(floorArea/tileArea);
+        const extra=Math.ceil(tilesNeeded*(floorWaste/100));
+        const finalTiles=tilesNeeded+extra;
+        const finalArea=finalTiles*tileArea;
+
+        rows.push({surface:"Floor",area:floorArea,tileSize:`${ftw}×${fth}`,tileArea,tileCount:tilesNeeded,wastePct:floorWaste,extra,finalTiles,finalArea});
+        totTiles+=tilesNeeded; totExtra+=extra; totFinalTiles+=finalTiles; totFinalArea+=finalArea;
+      }else{
+        rows.push({surface:"Floor",area:L*W,tileSize:"N/A",tileArea:"N/A",tileCount:"N/A",wastePct:"N/A",extra:"N/A",finalTiles:"N/A",finalArea:"N/A"});
+      }
+
+      return {rows,totals:{totTiles,totExtra,totFinalTiles,totFinalArea}};
+    }
+
+    function render(){
+      const out=compute();
+      $('summaryBody').innerHTML=out.rows.map(r=>`
+        <tr>
+          <td>${r.surface}</td>
+          <td>${typeof r.area==="number"?fmt(r.area):r.area}</td>
+          <td>${r.tileSize}</td>
+          <td>${typeof r.tileArea==="number"?fmt(r.tileArea):r.tileArea}</td>
+          <td>${typeof r.tileCount==="number"?fmt(r.tileCount,0):r.tileCount}</td>
+          <td>${typeof r.wastePct==="number"?fmt(r.wastePct,0)+"%":r.wastePct}</td>
+          <td>${typeof r.extra==="number"?fmt(r.extra,0):r.extra}</td>
+          <td>${typeof r.finalTiles==="number"?fmt(r.finalTiles,0):r.finalTiles}</td>
+          <td>${typeof r.finalArea==="number"?fmt(r.finalArea):r.finalArea}</td>
+        </tr>
+      `).join('');
+      $('totTiles').textContent=fmt(out.totals.totTiles,0);
+      $('totExtra').textContent=fmt(out.totals.totExtra,0);
+      $('totFinalTiles').textContent=fmt(out.totals.totFinalTiles,0);
+      $('totFinalArea').textContent=fmt(out.totals.totFinalArea);
+      $('grandTotals').textContent=`Final Total: ${fmt(out.totals.totFinalTiles,0)} tiles · ${fmt(out.totals.totFinalArea)} ft²`;
+    }
+
+    $('copySummary').addEventListener('click',()=>{
+      const out=compute();
+      let text="Tiles Summary\n\n";
+      out.rows.forEach(r=>{
+        text+=`${r.surface}\nSurface Area: ${typeof r.area==="number"?fmt(r.area)+" ft²":r.area}\nTile Size: ${r.tileSize}\nTile Area: ${typeof r.tileArea==="number"?fmt(r.tileArea)+" ft²":r.tileArea}\nTiles Needed: ${typeof r.tileCount==="number"?fmt(r.tileCount,0):r.tileCount}\nWastage: ${typeof r.wastePct==="number"?fmt(r.wastePct,0)+"%":r.wastePct} => Extra: ${typeof r.extra==="number"?fmt(r.extra,0):r.extra}\nFinal Tiles: ${typeof r.finalTiles==="number"?fmt(r.finalTiles,0):r.finalTiles}\nFinal Area: ${typeof r.finalArea==="number"?fmt(r.finalArea)+" ft²":r.finalArea}\n\n`;
+      });
+      text+=`Grand Total: ${fmt(out.totals.totFinalTiles,0)} tiles · ${fmt(out.totals.totFinalArea)} ft²`;
+      if(navigator.clipboard) navigator.clipboard.writeText(text).catch(()=>window.prompt("Copy:",text));
+      else window.prompt("Copy:",text);
+    });
+
+    ['roomLen','roomWid','roomHei','tileW','tileH','floorW','floorH','wallWastePct','floorWastePct']
+      .forEach(id=>$(id).addEventListener('input',render));
     render();
   </script>
 </body>
